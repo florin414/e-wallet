@@ -1,0 +1,4 @@
+networks:
+  ewallet-net:
+    driver: bridge
+

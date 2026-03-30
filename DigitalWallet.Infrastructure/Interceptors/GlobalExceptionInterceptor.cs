@@ -36,6 +36,11 @@ public class GlobalExceptionInterceptor(ILogger<GlobalExceptionInterceptor> logg
             logger.LogWarning(ex, "Stream collision: {Message}", ex.Message);
             throw new RpcException(new Status(StatusCode.AlreadyExists, "Wallet already exists."));
         }
+        catch (EventStreamUnexpectedMaxEventIdException ex)
+        {
+            logger.LogWarning(ex, "Concurrent stream update conflict: {Message}", ex.Message);
+            throw new RpcException(new Status(StatusCode.Aborted, "Concurrent update detected. Please retry the request."));
+        }
         catch (InvalidOperationException ex) when (ex.Message.Contains("not found"))
         {
             logger.LogWarning(ex, "Entity not found: {Message}", ex.Message);

@@ -1,0 +1,38 @@
+services:
+  elasticsearch:
+    image: ${ELASTICSEARCH_IMAGE}
+    restart: unless-stopped
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: ${ES_JAVA_OPTS}
+    ports:
+      - "${ELASTICSEARCH_HOST_PORT}:${ELASTICSEARCH_PORT}"
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s http://localhost:9200/_cluster/health | grep -E '\"status\":\"(yellow|green)\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ewallet-net
+
+  kibana:
+    image: ${KIBANA_IMAGE}
+    restart: unless-stopped
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    environment:
+      ELASTICSEARCH_HOSTS: ${ELASTICSEARCH_URL}
+    ports:
+      - "${KIBANA_HOST_PORT}:${KIBANA_PORT}"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s http://localhost:5601/api/status | grep -q '\"level\":\"available\"'"]
+      interval: 20s
+      timeout: 10s
+      retries: 10
+    networks:
+      - ewallet-net
+

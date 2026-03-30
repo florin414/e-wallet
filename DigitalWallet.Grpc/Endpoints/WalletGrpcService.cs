@@ -1,16 +1,20 @@
 using DigitalWallet.Application;
 using DigitalWallet.Application.Services;
-using DigitalWallet.Infrastructure;
+using DigitalWallet.Infrastructure.ElasticSearch;
+using Elastic.Clients.Elasticsearch;
 using Grpc.Core;
-using Marten;
+using Microsoft.Extensions.Options;
 
 namespace DigitalWallet.Grpc.Endpoints;
 
 public class WalletGrpcService(
     WalletCommandService commandService,
-    IQuerySession querySession)
+    ElasticsearchClient elasticClient,
+    IOptions<ElasticSearchOptions> elasticOptions)
     : WalletService.WalletServiceBase
 {
+    private readonly string _walletsIndexName = elasticOptions.Value.WalletsIndexName;
+
     public override async Task<WalletResponse> CreateWallet(CreateWalletRequest request, ServerCallContext context)
     {
         var command = new Commands.CreateWallet(request.WalletId, request.Currency);
@@ -29,9 +33,14 @@ public class WalletGrpcService(
 
     public override async Task<GetBalanceResponse> GetWalletBalance(GetBalanceRequest request, ServerCallContext context)
     {
-        var document = await querySession.LoadAsync<WalletDocument>(request.WalletId, context.CancellationToken);
+        var walletResponse = await elasticClient.GetAsync<WalletElasticDocument>(
+            _walletsIndexName,
+            request.WalletId,
+            context.CancellationToken);
 
-        if (document == null)
+        var document = walletResponse.Source;
+
+        if (!walletResponse.Found || document is null)
         {
             throw new RpcException(new Status(StatusCode.NotFound, $"Wallet '{request.WalletId}' was not found."));
         }

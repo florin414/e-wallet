@@ -1,0 +1,9 @@
+docker compose down
+docker volume rm e-wallet_postgres-data
+docker compose up -d --build 
+docker compose logs -f digitalwallet.grpc
+
+
+http://localhost:5238 -> DigitalWallet gRPC Server
+http://localhost:9200 -> Elasticsearch
+http://localhost:5601 -> Kibana

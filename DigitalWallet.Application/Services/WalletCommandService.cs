@@ -7,26 +7,26 @@ public class WalletCommandService(IDocumentSession session)
 {
     public async Task HandleCreate(Commands.CreateWallet cmd, CancellationToken ct)
     {
-        var @event = Wallet.Create(cmd.WalletId, cmd.Currency);
+        var @event = WalletEventService.Create(cmd.WalletId, cmd.Currency);
         session.Events.StartStream<Wallet>(cmd.WalletId, @event);
         await session.SaveChangesAsync(ct);
     }
 
     public async Task HandleDeposit(Commands.DepositFunds cmd, CancellationToken ct)
     {
-        var wallet = await session.Events.AggregateStreamAsync<Wallet>(cmd.WalletId, token: ct)
-            ?? throw new InvalidOperationException($"Wallet '{cmd.WalletId}' not found.");
-        var @event = wallet.Deposit(cmd.WalletId, cmd.Amount);
-        session.Events.Append(cmd.WalletId, wallet.Version, @event);
+        var stream = await session.Events.FetchForWriting<Wallet>(cmd.WalletId, cancellation: ct);
+        var wallet = stream.Aggregate ?? throw new InvalidOperationException($"Wallet '{cmd.WalletId}' not found.");
+        var @event = WalletEventService.Deposit(wallet.Balance, cmd.WalletId, cmd.Amount);
+        stream.AppendOne(@event);
         await session.SaveChangesAsync(ct);
     }
 
     public async Task HandleWithdraw(Commands.WithdrawFunds cmd, CancellationToken ct)
     {
-        var wallet = await session.Events.AggregateStreamAsync<Wallet>(cmd.WalletId, token: ct)
-            ?? throw new InvalidOperationException($"Wallet '{cmd.WalletId}' not found.");
-        var @event = wallet.Withdraw(cmd.WalletId, cmd.Amount);
-        session.Events.Append(cmd.WalletId, wallet.Version, @event);
+        var stream = await session.Events.FetchForWriting<Wallet>(cmd.WalletId, cancellation: ct);
+        var wallet = stream.Aggregate ?? throw new InvalidOperationException($"Wallet '{cmd.WalletId}' not found.");
+        var @event = WalletEventService.Withdraw(wallet.Balance, cmd.WalletId, cmd.Amount);
+        stream.AppendOne(@event);
         await session.SaveChangesAsync(ct);
     }
 }

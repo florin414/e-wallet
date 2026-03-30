@@ -1,0 +1,25 @@
+services:
+  digitalwallet.grpc:
+    image: digitalwallet.grpc:dev
+    build:
+      args:
+        BUILD_CONFIGURATION: ${BUILD_CONFIGURATION}
+      context: .
+      dockerfile: DigitalWallet.Grpc/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT}
+      ASPNETCORE_URLS: ${ASPNETCORE_URLS}
+      ConnectionStrings__Postgres: ${POSTGRES_CONNECTION_STRING}
+      ElasticSearch__Url: ${ELASTICSEARCH_URL}
+      ElasticSearch__WalletsIndexName: ${WALLETS_INDEX}
+    ports:
+      - "${GRPC_HOST_PORT}:${GRPC_PORT}"
+    networks:
+      - ewallet-net
+
