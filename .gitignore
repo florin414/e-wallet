@@ -1,0 +1,33 @@
+# .NET build artifacts
+**/bin/
+**/obj/
+
+# Test and coverage outputs
+TestResults/
+coverage/
+*.coverage
+*.coveragexml
+
+# User-specific files
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.DotSettings.user
+
+# IDE folders
+.idea/
+.vs/
+*.iml
+
+# OS files
+.DS_Store
+
+# Logs
+*.log
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
