@@ -1,5 +1,6 @@
 using DigitalWallet.Application;
 using DigitalWallet.Application.Services;
+using DigitalWallet.Domain;
 using DigitalWallet.Infrastructure.ElasticSearch;
 using Elastic.Clients.Elasticsearch;
 using Grpc.Core;
@@ -17,16 +18,22 @@ public class WalletGrpcService(
 
     public override async Task<WalletResponse> CreateWallet(CreateWalletRequest request, ServerCallContext context)
     {
-        var command = new Commands.CreateWallet(request.WalletId, request.Currency);
-        await commandService.HandleCreate(command, context.CancellationToken);
+        var walletId = new WalletId(Guid.Parse(request.WalletId));
+        var currency = request.Currency.Trim().ToUpperInvariant();
+
+        var command = new Commands.CreateWallet(walletId, currency);
+        await commandService.HandleCreateAsync(command, context.CancellationToken);
 
         return new WalletResponse { Success = true, Message = "Wallet created successfully." };
     }
 
     public override async Task<WalletResponse> DepositFunds(DepositRequest request, ServerCallContext context)
     {
-        var command = new Commands.DepositFunds(request.WalletId, (decimal)request.Amount);
-        await commandService.HandleDeposit(command, context.CancellationToken);
+        var walletId = new WalletId(Guid.Parse(request.WalletId));
+        var amount = (decimal)request.Amount;
+
+        var command = new Commands.DepositFunds(walletId, amount);
+        await commandService.HandleDepositAsync(command, context.CancellationToken);
 
         return new WalletResponse { Success = true, Message = "Funds deposited successfully." };
     }
@@ -52,4 +59,5 @@ public class WalletGrpcService(
             Balance = (double)document.Balance
         };
     }
+
 }

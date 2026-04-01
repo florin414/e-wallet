@@ -1,25 +1,44 @@
+using System.Text.Json.Serialization;
+using DigitalWallet.Domain.Exceptions;
+using JasperFx.Events;
+using StronglyTypedIds;
+
 namespace DigitalWallet.Domain;
 
-public class Wallet
+[StronglyTypedId(Template.Guid)]
+public readonly partial struct WalletId;
+
+public class Wallet 
 {
-    public string Id { get; private set; } = string.Empty;
-    public string Currency { get; private set; } = string.Empty;
-    public decimal Balance { get; private set; }
+    [JsonInclude] public WalletId Id { get; private set; } 
+    [JsonInclude] public string Currency { get; private set; } = string.Empty;
+    [JsonInclude] public decimal Balance { get; private set; }
     
-    public void Apply(Events.WalletCreated e) 
+    public static Wallet Create(IEvent<Events.WalletCreated> @event)
+    {
+        if (string.IsNullOrWhiteSpace(@event.Data.Currency) || @event.Data.Currency.Length != 3)
+            throw new UnsupportedCurrencyException(@event.Data.Currency);
+ 
+        return new Wallet
+        {
+            Id = @event.Data.WalletId, Currency = @event.Data.Currency, Balance = 0
+        };
+    }
+    
+    public void Apply(Events.WalletCreated @event) 
     { 
-        Id = e.WalletId; 
-        Currency = e.Currency; 
+        Id = @event.WalletId; 
+        Currency = @event.Currency; 
         Balance = 0;
     }
     
-    public void Apply(Events.FundsDeposited e) 
+    public void Apply(Events.FundsDeposited @event) 
     { 
-        Balance += e.Amount;
+        Balance += @event.Amount;
     }
     
-    public void Apply(Events.FundsWithdrawn e) 
+    public void Apply(Events.FundsWithdrawn @event) 
     { 
-        Balance -= e.Amount;
+        Balance -= @event.Amount;
     }
 }

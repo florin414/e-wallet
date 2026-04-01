@@ -17,6 +17,10 @@ public class GlobalExceptionInterceptor(ILogger<GlobalExceptionInterceptor> logg
         {
             return await continuation(request, context);
         }
+        catch (RpcException)
+        {
+            throw;
+        }
         catch (WalletDomainException ex)
         {
             logger.LogWarning(ex, "Domain validation failed: {Message}", ex.Message);
@@ -31,17 +35,22 @@ public class GlobalExceptionInterceptor(ILogger<GlobalExceptionInterceptor> logg
 
             throw new RpcException(new Status(statusCode, ex.Message));
         }
+        catch (FormatException ex)
+        {
+            logger.LogWarning(ex, "Invalid input format: {Message}", ex.Message);
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "Invalid request format."));
+        }
+        catch (ArgumentException ex)
+        {
+            logger.LogWarning(ex, "Invalid argument: {Message}", ex.Message);
+            throw new RpcException(new Status(StatusCode.InvalidArgument, ex.Message));
+        }
         catch (ExistingStreamIdCollisionException ex)
         {
             logger.LogWarning(ex, "Stream collision: {Message}", ex.Message);
             throw new RpcException(new Status(StatusCode.AlreadyExists, "Wallet already exists."));
         }
-        catch (EventStreamUnexpectedMaxEventIdException ex)
-        {
-            logger.LogWarning(ex, "Concurrent stream update conflict: {Message}", ex.Message);
-            throw new RpcException(new Status(StatusCode.Aborted, "Concurrent update detected. Please retry the request."));
-        }
-        catch (InvalidOperationException ex) when (ex.Message.Contains("not found"))
+        catch (InvalidOperationException ex) when (ex.Message.Contains("not found", StringComparison.OrdinalIgnoreCase))
         {
             logger.LogWarning(ex, "Entity not found: {Message}", ex.Message);
             throw new RpcException(new Status(StatusCode.NotFound, ex.Message));
